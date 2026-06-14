@@ -1,0 +1,6 @@
+[project]
+name = "pwscore-cli"
+version = "0.1.0"
+description = "Password strength scoring CLI that reads from stdin."
+authors = [{ name = "Rachel P." }]
+requires-python = ">=3.10"
