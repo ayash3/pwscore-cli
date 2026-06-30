@@ -1,7 +1,12 @@
-"""Password strength scoring helpers."""
+"""Password strength scoring for values supplied on standard input."""
 
+from __future__ import annotations
+
+import argparse
+import json
 import math
 import re
+import sys
 
 COMMON_FRAGMENTS = (
     "password",
@@ -109,7 +114,10 @@ def verdict_for(score: int) -> str:
 
 
 def score_password(password: str) -> dict[str, object]:
-    """Score a password and return a JSON-serialisable summary."""
+    """Score a password and return a JSON-serialisable summary.
+
+    The password itself is never included in the returned mapping.
+    """
     classes = character_classes(password)
     length = len(password)
     entropy = estimate_entropy(password, classes)
@@ -149,3 +157,40 @@ def score_password(password: str) -> dict[str, object]:
         "classes": classes,
         "warnings": warnings,
     }
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse command-line arguments for the stdin-only interface."""
+    parser = argparse.ArgumentParser(
+        prog="pwscore",
+        description="Score one password read from standard input.",
+    )
+    parser.add_argument(
+        "--stdin",
+        action="store_true",
+        help="read the password from standard input (required)",
+    )
+    parser.add_argument(
+        "--pretty",
+        action="store_true",
+        help="indent the JSON output",
+    )
+    args = parser.parse_args(argv)
+    if not args.stdin:
+        parser.error("--stdin is required")
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Read one line from stdin, print a JSON score, and exit cleanly."""
+    args = parse_args(argv)
+    raw = sys.stdin.read()
+    password = raw.splitlines()[0] if raw else ""
+    result = score_password(password)
+    json.dump(result, sys.stdout, indent=2 if args.pretty else None)
+    print()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
